@@ -1,17 +1,35 @@
 # Modelling app
 
-This repository is the single home for the **Modelling app** project. All code, designs, documents, assets and decisions for this project are saved here, and only here. Other projects (STYLEFIND, Dhoronee Foods, Indian Cottage Tandoori) live in their own repositories and never mix with this one.
+A reusable **3D website design and engineering system**. Give it a business brief, and Claude Code researches, designs, builds, tests and hands over a production-ready website (Next.js, with Three.js / React Three Fiber 3D only where it actually helps the business). Everything built with it is saved in this repository.
 
-## Status
+## How to use it
 
-- Repository created and set up.
-- Project brief: **waiting for the owner**. See [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
+1. Open Claude Code (claude.ai/code) with this repository selected.
+2. Describe the business, or fill in a copy of [templates/project-brief.md](templates/project-brief.md).
+3. Run the command:
+   ```
+   /build-3d-website projects/my-shop/brief.md
+   ```
+   or just describe it:
+   ```
+   /build-3d-website A luxury jewellery shop in Dhaka that wants online enquiries
+   ```
+4. **Gate 1:** Claude presents the strategy, sitemap, colours, fonts, homepage layout, 3D concept and mobile plan. You approve or ask for changes.
+5. Claude builds and tests everything, then shows the result at **Gate 2**. Nothing is published until you approve.
 
-## Where things go
+## What's inside
 
-| What | Where |
+| Path | What it is |
 | --- | --- |
-| Project brief and decisions | `docs/` |
-| Designs, mock-ups, screenshots | `docs/design/` |
-| Brand assets (logo, photos, videos) | `assets/` |
-| Application code | added once the brief is confirmed |
+| [prompts/universal-3d-website-master-prompt.md](prompts/universal-3d-website-master-prompt.md) | The master prompt: roles, 12 phases, rules, approval gates, quality standard |
+| [.claude/commands/build-3d-website.md](.claude/commands/build-3d-website.md) | The `/build-3d-website` command that runs it |
+| [templates/project-brief.md](templates/project-brief.md) | Brief form to fill in for each new website |
+| [checklists/](checklists/) | Gate 1 design approval, QA checklist, Gate 2 publication approval |
+| [projects/](projects/) | One folder per website built: brief, design, decisions, `site/` code, reports |
+| [docs/](docs/) | Notes about this system and its decisions log |
+
+## Rules it always follows
+
+- Never invents business facts, prices, reviews, addresses or contact details. Unknowns are listed for you to confirm.
+- Every website stays in its own `projects/<name>/` folder and branch.
+- Nothing is published without your explicit approval.
