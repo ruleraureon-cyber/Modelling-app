@@ -23,7 +23,8 @@ export function PartLabels() {
     return engine.clock.subscribe(() => {
       const { camera, viewport, exploded: amount } = engine.frame;
       const s = engine.store.get();
-      const showAll = amount > 0.5 || engine.exploded.blueprint;
+      // On narrow screens labelling every part collides; label only the inspected one.
+      const showAll = (amount > 0.5 || engine.exploded.blueprint) && viewport.width >= 640;
       for (const el of Array.from(root.children) as HTMLElement[]) {
         const id = el.dataset.part!;
         const show = camera && (showAll || s.selectedPart === id) && engine.exploded.anchor(id, v);

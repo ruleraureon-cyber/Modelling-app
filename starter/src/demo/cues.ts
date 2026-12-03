@@ -5,7 +5,7 @@ import type { CameraCue } from "@/engine";
  * Frames are screen-space: x/y = where the object sits (-1..1), width/height =
  * how much of the screen it may use. Portrait frames put it in the top half.
  */
-const portraitTop = { x: 0, y: 0.42, width: 0.9, height: 0.42 };
+const portraitTop = { x: 0, y: 0.45, width: 0.92, height: 0.46 };
 
 export const demoCues: CameraCue[] = [
   { id: "hero", azimuth: 25, elevation: 12, frame: { x: 0.42, y: -0.02, width: 0.5, height: 0.82 }, portraitFrame: portraitTop },

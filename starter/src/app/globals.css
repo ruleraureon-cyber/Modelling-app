@@ -65,8 +65,9 @@
   .section--plain .section__content { background: var(--color-surface); backdrop-filter: none; }
   .section__content > * + * { margin-top: 1rem; }
   @media (max-aspect-ratio: 9/10) {
-    /* Portrait: the object sits in the upper part of the screen; text below it. */
-    .section { align-items: flex-end; }
+    /* Portrait: the object sits in the upper half of the screen (see cue portraitFrame); text below it. */
+    .section { align-items: flex-start; padding-top: 50svh; padding-bottom: 3rem; }
+    .section--plain { padding-top: 6rem; }
   }
 
   /* Section reveal (driven by the shared clock via --reveal; visible without JS). */
@@ -109,7 +110,7 @@
 .engine-viewer:focus-visible { outline-offset: -6px; border-radius: var(--radius-lg); }
 .engine-viewer canvas { display: block; }
 .engine-notice {
-  position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); max-width: calc(100% - 2rem);
+  position: absolute; left: 50%; top: 4.75rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2rem);
   padding: 0.5rem 0.9rem; border-radius: var(--radius-pill); background: var(--color-surface); border: 1px solid var(--color-border);
   font-size: var(--text-step--1); color: var(--color-muted); text-align: center;
 }

@@ -230,6 +230,19 @@ test.describe("performance sanity", () => {
     expect((await engine(page))!.frames).toBeGreaterThan(snap.frames);
   });
 
+  test("frame loop stops while the canvas is off-screen", async ({ page }) => {
+    await page.goto("/");
+    await waitForStatus(page, "ready");
+    // Simulate a project whose stage has scrolled out of view / been collapsed.
+    await page.locator(".engine-stage").evaluate((el: HTMLElement) => (el.style.transform = "translateY(-300vh)"));
+    await expect.poll(async () => (await engine(page))!.pausedBy).toContain("offscreen");
+    const f = (await engine(page))!.frames;
+    await page.waitForTimeout(1200);
+    expect((await engine(page))!.frames).toBe(f);
+    await page.locator(".engine-stage").evaluate((el: HTMLElement) => (el.style.transform = ""));
+    await expect.poll(async () => (await engine(page))!.frames).toBeGreaterThan(f);
+  });
+
   test("loop is idle when nothing moves (auto-rotate off, camera settled)", async ({ page }) => {
     await page.addInitScript(COUNT_RAF);
     await page.goto("/");

@@ -22,8 +22,26 @@ export function RenderDriver({ onFirstFrame }: { onFirstFrame: () => void }) {
     let rendered = false;
     const adaptive = new AdaptiveQuality(store.get().tier);
     let lastFrame = -1;
-    return clock.subscribe(({ rawDelta, frame }) => {
-      advance(clock.elapsed, false, get());
+    // Compile shaders without blocking the main thread (KHR_parallel_shader_compile
+    // where available) before the first real frame.
+    let compile: "pending" | "running" | "done" = "pending";
+    let cancelled = false;
+    const off = clock.subscribe(({ rawDelta, frame }) => {
+      const state = get();
+      if (compile !== "done") {
+        if (compile === "pending") {
+          compile = "running";
+          state.gl
+            .compileAsync(state.scene, state.camera)
+            .catch(() => undefined)
+            .finally(() => {
+              compile = "done";
+              if (!cancelled) loop.invalidate();
+            });
+        }
+        return;
+      }
+      advance(clock.elapsed, false, state);
       if (!rendered) {
         rendered = true;
         onFirstFrame();
@@ -35,6 +53,10 @@ export function RenderDriver({ onFirstFrame }: { onFirstFrame: () => void }) {
       }
       lastFrame = frame;
     }, ClockPriority.render);
+    return () => {
+      cancelled = true;
+      off();
+    };
   }, [engine, get, onFirstFrame]);
 
   return null;

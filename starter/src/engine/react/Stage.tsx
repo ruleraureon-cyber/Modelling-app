@@ -63,10 +63,24 @@ export function Stage({ Model, poster, label, rig }: StageProps) {
 
   useViewerInput(engine, viewer, status === "ready");
 
+  // Pause rendering whenever the stage is not on screen (scrolled away when a
+  // project uses an in-flow stage, collapsed, display:none, ...).
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => engine.loop.setPaused("offscreen", !entry.isIntersecting));
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      engine.loop.setPaused("offscreen", false);
+    };
+  }, [engine]);
+
   const unavailable = status === "fallback" || status === "lost";
 
   return (
-    <div className="engine-stage" data-status={status}>
+    <div ref={stage} className="engine-stage" data-status={status}>
       <Image className="engine-poster" src={poster.src} alt={poster.alt} width={poster.width} height={poster.height} priority sizes="100vw" />
       <div
         ref={viewer}
