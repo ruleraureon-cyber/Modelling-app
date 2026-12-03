@@ -26,14 +26,22 @@ export function ContactForm({ demo = false }: { demo?: boolean }) {
     if (state.status === "success") form.current?.reset();
   }, [state]);
 
-  const onBlur = (e: FocusEvent<HTMLFormElement>) => {
-    const t = e.target as unknown as HTMLInputElement;
+  const check = (target: EventTarget, mode: "blur" | "change") => {
+    const t = target as unknown as HTMLInputElement;
     const key = t.name as ContactField;
     if (!(key in contactSchema)) return;
     const value = t.type === "checkbox" ? (t.checked ? "on" : "") : t.value;
     const err = validateField(value, contactSchema[key]);
-    setClientErrors((prev) => ({ ...prev, [key]: err ?? undefined }));
+    setClientErrors((prev) => {
+      // Blur only ADDS errors; fixes clear while typing. Removing a message on
+      // blur would shift the layout under the pointer mid-click.
+      if (mode === "blur" && !err) return prev;
+      if (mode === "change" && !prev[key] && !serverErrors[key]) return prev;
+      return { ...prev, [key]: err ?? undefined };
+    });
   };
+  const onBlur = (e: FocusEvent<HTMLFormElement>) => check(e.target, "blur");
+  const onChange = (e: FormEvent<HTMLFormElement>) => check(e.target, "change");
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     const found = validateForm(formDataToValues(new FormData(e.currentTarget), contactSchema), contactSchema);
@@ -46,7 +54,7 @@ export function ContactForm({ demo = false }: { demo?: boolean }) {
   };
 
   return (
-    <form ref={form} action={action} onSubmit={onSubmit} onBlur={onBlur} noValidate className="grid gap-4" aria-describedby={demo ? "contact-demo-note" : undefined}>
+    <form ref={form} action={action} onSubmit={onSubmit} onBlur={onBlur} onChange={onChange} noValidate className="grid gap-4" aria-describedby={demo ? "contact-demo-note" : undefined}>
       {demo && (
         <p id="contact-demo-note" className="field__hint">
           Demo form: it validates in your browser and again on the server, but nothing is sent anywhere.

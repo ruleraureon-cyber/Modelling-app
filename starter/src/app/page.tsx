@@ -22,7 +22,7 @@ export default function DemoPage() {
       <DemoStage />
       <ScrollCues />
       <SectionReveals />
-      <main id="main" tabIndex={-1} className="relative z-10">
+      <main id="main" tabIndex={-1} className="stage-content">
         <Section id="hero" cue="hero" align="start" labelledBy="hero-title">
           <p className="eyebrow">Starter kit demo · not a real product</p>
           <h1 id="hero-title">A persistent 3D stage under real HTML</h1>

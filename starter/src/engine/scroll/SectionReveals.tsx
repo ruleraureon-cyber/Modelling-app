@@ -17,7 +17,9 @@ export function SectionReveals() {
     const els = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
     const value = new Map<HTMLElement, number>();
     const target = new Map<HTMLElement, number>();
-    const reduced = () => store.get().reducedMotion;
+    // Read the media query directly: this effect can run before the provider's.
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced = () => mq.matches || store.get().reducedMotion;
 
     for (const el of els) {
       const r = el.getBoundingClientRect();
