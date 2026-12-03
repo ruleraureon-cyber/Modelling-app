@@ -104,3 +104,27 @@ describe("material library and disposal", () => {
     expect([g.mock.calls.length, m.mock.calls.length, t.mock.calls.length]).toEqual([1, 1, 1]);
   });
 });
+
+describe("form validation and JSON-LD", async () => {
+  const { validateField, validateForm } = await import("@/lib/forms/validation");
+  const { contactSchema } = await import("@/lib/forms/contact-schema");
+  const { localBusinessJsonLd, productJsonLd, serializeJsonLd } = await import("@/lib/seo/jsonld");
+
+  it("validates the contact form like the server does", () => {
+    expect(Object.keys(validateForm({}, contactSchema)).sort()).toEqual(["consent", "email", "message", "name"]);
+    expect(validateField("not-an-email", contactSchema.email)).toMatch(/valid email/);
+    expect(validateField("short", contactSchema.message)).toMatch(/at least 10/);
+    expect(validateForm({ name: "A", email: "a@example.com", message: "Hello there, friend", consent: "on" }, contactSchema)).toEqual({});
+  });
+
+  it("omits unconfirmed facts instead of inventing them", () => {
+    const lb = localBusinessJsonLd({ name: "X", url: "https://x.test", telephone: undefined, address: {} });
+    expect(lb).toEqual({ "@context": "https://schema.org", "@type": "LocalBusiness", name: "X", url: "https://x.test" });
+    const p = productJsonLd({ name: "Y", offer: { price: 10, priceCurrency: "GBP", availability: "InStock" } });
+    expect(p.offers).toEqual({ "@type": "Offer", price: 10, priceCurrency: "GBP", availability: "https://schema.org/InStock" });
+  });
+
+  it("escapes < in serialised JSON-LD", () => {
+    expect(serializeJsonLd(productJsonLd({ name: "</script><x>" }))).not.toContain("</script>");
+  });
+});

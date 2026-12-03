@@ -29,6 +29,9 @@ export interface MaterialOptions {
   roughness?: number;
   /** Texture repeat for tiled maps. */
   repeat?: number;
+  /** Self-illumination (e.g. a glowing filament). */
+  emissive?: ColorRepresentation;
+  emissiveIntensity?: number;
 }
 
 export interface MaterialLibrary {
@@ -61,12 +64,21 @@ export function createMaterialLibrary(tracker: ResourceTracker, tier: QualityTie
     return d;
   };
 
-  const make = (params: ConstructorParameters<typeof MeshPhysicalMaterial>[0]) =>
-    tracker.track(new MeshPhysicalMaterial({ envMapIntensity: 1, ...params }));
+  const make = (params: ConstructorParameters<typeof MeshPhysicalMaterial>[0]) => tracker.track(new MeshPhysicalMaterial({ envMapIntensity: 1, ...params }));
 
   return {
     tier,
     create(kind, o = {}) {
+      const mat = createKind(kind, o);
+      if (o.emissive !== undefined) {
+        mat.emissive.set(o.emissive);
+        mat.emissiveIntensity = o.emissiveIntensity ?? 1;
+      }
+      return mat;
+    },
+  };
+
+  function createKind(kind: MaterialKind, o: MaterialOptions): MeshPhysicalMaterial {
       const repeat = o.repeat ?? 2;
       switch (kind) {
         case "metal":
@@ -136,6 +148,5 @@ export function createMaterialLibrary(tracker: ResourceTracker, tier: QualityTie
         default:
           return make({ color: new Color(o.color ?? "#20242a"), metalness: 0, roughness: o.roughness ?? 0.5 });
       }
-    },
-  };
+  }
 }

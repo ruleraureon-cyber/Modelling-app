@@ -53,9 +53,8 @@ export class ExplodedView {
   private originalMaterials = new Map<Mesh, Material | Material[]>();
   private highlightMaterials = new Map<Mesh, Material[]>();
   private edges = new Map<Mesh, LineSegments>();
-  private blueprintMaterial: MeshBasicMaterial;
-  private blueprintHighlight: MeshBasicMaterial;
-  private edgeMaterial: LineBasicMaterial;
+  // Created lazily (first use, in the browser) so constructing the system is free.
+  private mats: { blueprint: MeshBasicMaterial; blueprintHighlight: MeshBasicMaterial; edge: LineBasicMaterial } | null = null;
   private readonly o: Required<ExplodedViewOptions>;
 
   progress = 0;
@@ -68,9 +67,17 @@ export class ExplodedView {
       highlightColor: options.highlightColor ?? "#ffb547",
       blueprintColor: options.blueprintColor ?? "#7cc4ff",
     };
-    this.blueprintMaterial = new MeshBasicMaterial({ color: this.o.blueprintColor, transparent: true, opacity: 0.08, depthWrite: false });
-    this.blueprintHighlight = new MeshBasicMaterial({ color: this.o.highlightColor, transparent: true, opacity: 0.35, depthWrite: false });
-    this.edgeMaterial = new LineBasicMaterial({ color: this.o.blueprintColor, transparent: true, opacity: 0.9 });
+  }
+
+  private get materials() {
+    if (!this.mats) {
+      this.mats = {
+        blueprint: new MeshBasicMaterial({ color: this.o.blueprintColor, transparent: true, opacity: 0.08, depthWrite: false }),
+        blueprintHighlight: new MeshBasicMaterial({ color: this.o.highlightColor, transparent: true, opacity: 0.35, depthWrite: false }),
+        edge: new LineBasicMaterial({ color: this.o.blueprintColor, transparent: true, opacity: 0.9 }),
+      };
+    }
+    return this.mats;
   }
 
   register(spec: PartSpec): void {
@@ -91,6 +98,29 @@ export class ExplodedView {
       meshes,
     });
     if (this.blueprint) this.applyMaterials();
+  }
+
+  /** Restore a part's transform/materials and forget it. */
+  unregister(id: string): void {
+    const part = this.parts.get(id);
+    if (!part) return;
+    part.object.position.copy(part.original.position);
+    part.object.quaternion.copy(part.original.quaternion);
+    part.object.scale.copy(part.original.scale);
+    for (const mesh of part.meshes) {
+      mesh.material = this.originalMaterials.get(mesh)!;
+      this.originalMaterials.delete(mesh);
+      this.highlightMaterials.get(mesh)?.forEach((m) => m.dispose());
+      this.highlightMaterials.delete(mesh);
+      const lines = this.edges.get(mesh);
+      if (lines) {
+        lines.parent?.remove(lines);
+        lines.geometry.dispose();
+        this.edges.delete(mesh);
+      }
+    }
+    this.parts.delete(id);
+    if (this.highlighted === id) this.highlighted = null;
   }
 
   get ids(): string[] {
@@ -190,7 +220,7 @@ export class ExplodedView {
       for (const mesh of part.meshes) {
         const original = this.originalMaterials.get(mesh)!;
         if (this.blueprint) {
-          mesh.material = isHighlighted ? this.blueprintHighlight : this.blueprintMaterial;
+          mesh.material = isHighlighted ? this.materials.blueprintHighlight : this.materials.blueprint;
         } else if (isHighlighted) {
           mesh.material = this.highlightFor(mesh, original);
         } else {
@@ -221,7 +251,7 @@ export class ExplodedView {
   private setEdges(mesh: Mesh, visible: boolean): void {
     let lines = this.edges.get(mesh);
     if (!lines && visible) {
-      lines = new LineSegments(new EdgesGeometry(mesh.geometry as BufferGeometry, 25), this.edgeMaterial);
+      lines = new LineSegments(new EdgesGeometry(mesh.geometry as BufferGeometry, 25), this.materials.edge);
       lines.name = "blueprint-edges";
       lines.raycast = () => {}; // never intercept clicks
       this.edges.set(mesh, lines);
@@ -250,8 +280,11 @@ export class ExplodedView {
       l.geometry.dispose();
     }
     this.edges.clear();
-    this.blueprintMaterial.dispose();
-    this.blueprintHighlight.dispose();
-    this.edgeMaterial.dispose();
+    if (this.mats) {
+      this.mats.blueprint.dispose();
+      this.mats.blueprintHighlight.dispose();
+      this.mats.edge.dispose();
+      this.mats = null;
+    }
   }
 }

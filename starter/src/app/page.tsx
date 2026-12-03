@@ -1,69 +1,86 @@
-import Image from "next/image";
+import type { Metadata } from "next";
+import { ContactForm } from "@/components/forms/ContactForm";
+import { Section } from "@/components/sections/Section";
+import { DemoStage } from "@/demo/DemoStage";
+import { demoCues } from "@/demo/cues";
+import { EngineProvider, ScrollCues, SectionReveals, ViewerControls } from "@/engine";
+import { buildMetadata } from "@/lib/seo/metadata";
 
-export default function Home() {
+export const metadata: Metadata = buildMetadata({
+  title: "Starter kit demo",
+  description: "A demo of the 3D starter kit: scroll-driven camera cues, PBR materials, studio lighting, exploded and blueprint views, with a static fallback.",
+  path: "/",
+});
+
+/**
+ * STARTER KIT DEMO PAGE. Every block below exercises an engine feature using a
+ * fictional demo object. Projects replace this page (and src/demo/) entirely.
+ */
+export default function DemoPage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <EngineProvider cues={demoCues}>
+      <DemoStage />
+      <ScrollCues />
+      <SectionReveals />
+      <main id="main" tabIndex={-1} className="relative z-10">
+        <Section id="hero" cue="hero" align="start" labelledBy="hero-title">
+          <p className="eyebrow">Starter kit demo · not a real product</p>
+          <h1 id="hero-title">A persistent 3D stage under real HTML</h1>
+          <p className="text-muted">
+            This page shows what every project built with the system starts from. The lantern is a fictional object modelled entirely in code. Scroll to move the camera through
+            its cues; drag, click or use the keyboard to explore it.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+          <p>
+            <a className="btn btn-primary" href="#materials">
+              Start the tour
+            </a>
+          </p>
+        </Section>
+
+        <Section id="materials" cue="materials" align="end" labelledBy="materials-title">
+          <p className="eyebrow">Materials &amp; light</p>
+          <h2 id="materials-title">Physically based finishes</h2>
+          <p className="text-muted">
+            Ceramic with clear-coat, glass with real transmission, anisotropic brushed metal, polished metal and woven fabric with sheen. Reflections come from a procedural
+            studio environment, lit by key, fill, rim and strip lights with soft shadows.
+          </p>
+          <ul className="grid gap-1 text-step--1 text-muted">
+            <li>Normal and roughness maps generated in the browser: no texture downloads.</li>
+            <li>Low-power devices get cheaper glass and no shadows, automatically.</li>
+          </ul>
+        </Section>
+
+        <Section id="construction" cue="construction" align="start" labelledBy="construction-title">
+          <p className="eyebrow">Exploded view</p>
+          <h2 id="construction-title">Built from logical components</h2>
+          <p className="text-muted">
+            Each part moves along its own direction, in order, and returns exactly to where it started. Parts are lathed profiles, bevelled extrusions, curved tubes, a parametric
+            surface, instanced screws and a compressed GLB model.
+          </p>
+        </Section>
+
+        <Section id="blueprint" cue="blueprint" align="end" labelledBy="blueprint-title">
+          <p className="eyebrow">Blueprint mode</p>
+          <h2 id="blueprint-title">See how it is made</h2>
+          <p className="text-muted">Materials switch to edges and outlines, with every component labelled. Turn it on any time from the 3D controls or with the B key.</p>
+        </Section>
+
+        <Section id="inspect" cue="inspect" align="start" labelledBy="inspect-title">
+          <p className="eyebrow">Try it</p>
+          <h2 id="inspect-title">Inspect any part</h2>
+          <p className="text-muted">
+            Open <strong>3D controls</strong> (bottom right) to toggle the exploded view, blueprint, auto-rotation and slow motion, or pick a part to inspect. On a keyboard, Tab to
+            the 3D view and use the arrow keys, Enter, E, B and R. On touch screens, swipe sideways on the object to rotate it.
+          </p>
+        </Section>
+
+        <Section id="contact" cue="contact" align="start" plain labelledBy="contact-title">
+          <p className="eyebrow">Forms</p>
+          <h2 id="contact-title">Contact form pattern</h2>
+          <ContactForm demo />
+        </Section>
       </main>
-    </div>
+      <ViewerControls />
+    </EngineProvider>
   );
 }

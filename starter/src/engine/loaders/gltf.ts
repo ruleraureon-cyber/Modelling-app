@@ -19,7 +19,6 @@ export function createOptimisedGLTFLoader(options: { dracoPath?: string | false 
   if (options.dracoPath !== false) {
     const d = new DRACOLoader();
     d.setDecoderPath(options.dracoPath ?? DRACO_DECODER_PATH);
-    d.setDecoderConfig({ type: "wasm" });
     loader.setDRACOLoader(d);
     draco = d;
   }

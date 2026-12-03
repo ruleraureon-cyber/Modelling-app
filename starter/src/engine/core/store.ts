@@ -10,6 +10,8 @@ export type EngineStatus = "loading" | "ready" | "fallback" | "lost";
 export interface EngineState {
   status: EngineStatus;
   fallbackReason: string | null;
+  /** Result of WebGL detection on this device. */
+  webgl: "unknown" | "supported" | "unsupported";
   tier: QualityTier;
   /** Scroll-driven position along the cue list (0 = first cue). */
   cuePosition: number;
@@ -27,6 +29,7 @@ export interface EngineState {
 export const initialEngineState: EngineState = {
   status: "loading",
   fallbackReason: null,
+  webgl: "unknown",
   tier: "medium",
   cuePosition: 0,
   orbit: { azimuth: 0, elevation: 0, zoom: 1 },
