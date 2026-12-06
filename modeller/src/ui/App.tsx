@@ -26,7 +26,10 @@ function useWide() {
   }, []);
   return wide;
 }
-type SheetName = "add" | "objects" | "edit" | "projects" | "export" | null;
+type SheetName = "add" | "objects" | "edit" | "projects" | "export" | "rename" | null;
+
+/** Preview build (shared link): files can't be saved from it, so say so instead of failing. */
+const PREVIEW = import.meta.env.VITE_PREVIEW === "1";
 
 function startup() {
   const id = lastProjectId();
@@ -156,10 +159,7 @@ export function App() {
       say("Export failed. Please try again.");
     }
   };
-  const rename = () => {
-    const name = window.prompt("Project name", doc.name);
-    if (name !== null) dispatch({ type: "rename-project", name });
-  };
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   const modes: Array<[TransformMode, string]> = [
     ["translate", "Move"],
@@ -170,7 +170,7 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <button type="button" className="topbar__title" onClick={rename} aria-label={`Project: ${doc.name}. Rename`}>
+        <button type="button" className="topbar__title" onClick={() => setSheet("rename")} aria-label={`Project: ${doc.name}. Rename`}>
           {doc.name}
         </button>
         <div className="row">
@@ -275,7 +275,7 @@ export function App() {
             New project
           </button>
           <button type="button" className="btn" onClick={openFile}>
-            Open file…
+            Open project file…
           </button>
         </div>
         <p className="muted small">Projects save automatically on this device.</p>
@@ -288,32 +288,64 @@ export function App() {
                   {p.objects} object{p.objects === 1 ? "" : "s"} · {new Date(p.updatedAt).toLocaleString()}
                 </span>
               </button>
-              <button
-                type="button"
-                className="btn btn-ghost small"
-                aria-label={`Delete ${p.name}`}
-                onClick={() => {
-                  if (!window.confirm(`Delete “${p.name}” from this device?`)) return;
-                  deleteProject(p.id);
-                  setProjects(listProjects());
-                  if (p.id === projectId) newProject();
-                }}
-              >
-                Delete
-              </button>
+              {confirmDelete === p.id ? (
+                <span className="row">
+                  <button
+                    type="button"
+                    className="btn btn-danger small"
+                    onClick={() => {
+                      deleteProject(p.id);
+                      setProjects(listProjects());
+                      setConfirmDelete(null);
+                      if (p.id === projectId) newProject();
+                    }}
+                  >
+                    Delete
+                  </button>
+                  <button type="button" className="btn btn-ghost small" onClick={() => setConfirmDelete(null)}>
+                    Keep
+                  </button>
+                </span>
+              ) : (
+                <button type="button" className="btn btn-ghost small" aria-label={`Delete ${p.name}`} onClick={() => setConfirmDelete(p.id)}>
+                  Delete…
+                </button>
+              )}
             </li>
           ))}
         </ul>
       </Sheet>
+      <Sheet title="Rename project" open={sheet === "rename"} onClose={() => setSheet(null)}>
+        <form
+          className="inspector"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = new FormData(e.currentTarget).get("name");
+            if (typeof name === "string") dispatch({ type: "rename-project", name });
+            setSheet(null);
+          }}
+        >
+          <label className="field">
+            <span>Project name</span>
+            <input id="project-name" name="name" defaultValue={doc.name} maxLength={80} required />
+          </label>
+          <div className="row">
+            <button type="submit" className="btn btn-primary">
+              Save name
+            </button>
+          </div>
+        </form>
+      </Sheet>
       <Sheet title="Export" open={sheet === "export"} onClose={() => setSheet(null)}>
+        {PREVIEW && <p className="muted small">This is a preview: exporting files works in the installed iPhone and Android app.</p>}
         <div className="grid-buttons">
-          <button type="button" className="btn btn-tile" onClick={() => exportAs("glb")}>
+          <button type="button" className="btn btn-tile" disabled={PREVIEW} onClick={() => exportAs("glb")}>
             GLB<span className="small muted">3D apps, games, web, AR</span>
           </button>
-          <button type="button" className="btn btn-tile" onClick={() => exportAs("stl")}>
+          <button type="button" className="btn btn-tile" disabled={PREVIEW} onClick={() => exportAs("stl")}>
             STL<span className="small muted">3D printing</span>
           </button>
-          <button type="button" className="btn btn-tile" onClick={() => exportAs("project")}>
+          <button type="button" className="btn btn-tile" disabled={PREVIEW} onClick={() => exportAs("project")}>
             Project file<span className="small muted">Back up or move to another device</span>
           </button>
         </div>
