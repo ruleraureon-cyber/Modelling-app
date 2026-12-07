@@ -36,6 +36,8 @@ jobs:
     name: Android APK
     needs: web
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -59,6 +61,20 @@ jobs:
           name: modeller-android-debug-apk
           path: modeller/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      # Owner asked for this (2026-12-07): public pre-release so the test APK installs straight from a phone.
+      - name: Publish test APK as a GitHub pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Modeller-test.apk
+          TAG=modeller-android-test
+          NOTES="Test build of the Modeller app for Android (unsigned debug build, not from the Play Store). Built from ${GITHUB_SHA::7}. To install: open Modeller-test.apk on the phone, allow installing from your browser or Files app when asked, then tap Install."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Modeller-test.apk --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" Modeller-test.apk --prerelease --target "$GITHUB_SHA" --title "Modeller for Android (test build)" --notes "$NOTES"
+          fi
 
   ios:
     name: iOS (simulator build)
