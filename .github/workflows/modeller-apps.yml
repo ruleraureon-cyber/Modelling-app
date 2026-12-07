@@ -1,0 +1,82 @@
+# Builds the Modeller mobile app for Android (installable debug APK) and iOS
+# (simulator build, unsigned: proves it compiles; App Store/TestFlight builds
+# need the owner's Apple Developer account and signing keys).
+name: Modeller apps
+
+on:
+  push:
+    paths:
+      - "modeller/**"
+      - ".github/workflows/modeller-apps.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: modeller-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: modeller
+
+jobs:
+  web:
+    name: Checks (types, lint, unit tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: modeller/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
+  android:
+    name: Android APK
+    needs: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: modeller/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npx vite build
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: modeller/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modeller-android-debug-apk
+          path: modeller/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS (simulator build)
+    needs: web
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: modeller/package-lock.json
+      - run: npm ci
+      - run: npx vite build
+      - run: npx cap sync ios
+      - name: Build for iOS Simulator (no signing)
+        working-directory: modeller/ios/App
+        run: >
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build | tail -50; exit ${PIPESTATUS[0]}

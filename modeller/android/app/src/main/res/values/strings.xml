@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Modeller</string>
+    <string name="title_activity_main">Modeller</string>
+    <string name="package_name">app.modeller.studio</string>
+    <string name="custom_url_scheme">app.modeller.studio</string>
+</resources>
