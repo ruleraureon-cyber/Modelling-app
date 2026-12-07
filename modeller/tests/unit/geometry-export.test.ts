@@ -38,3 +38,22 @@ describe("export", () => {
     expect(blob.size).toBe(84 + 12 * 50);
   });
 });
+
+describe("export-safe materials (regression: GLB export failed for textured finishes)", async () => {
+  const { exportMaterial } = await import("@/three/export");
+  const { createMaterialLibrary } = await import("@/engine/materials/library");
+  const { ResourceTracker } = await import("@/engine/core/dispose");
+  it.each(["metal", "brushedMetal", "ceramic", "fabric", "glass", "plastic"] as const)("%s keeps its look values but no generated textures", (kind) => {
+    const lib = createMaterialLibrary(new ResourceTracker(), "high");
+    const src = lib.create(kind);
+    const out = exportMaterial(src) as typeof src;
+    expect(out).not.toBe(src);
+    expect(out.normalMap).toBeNull();
+    expect(out.roughnessMap).toBeNull();
+    expect(out.color.getHex()).toBe(src.color.getHex());
+    expect(out.metalness).toBe(src.metalness);
+    expect(out.transmission).toBe(src.transmission);
+    // the live material is untouched
+    if (kind === "fabric" || kind === "brushedMetal") expect(src.normalMap).not.toBeNull();
+  });
+});
