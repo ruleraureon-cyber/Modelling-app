@@ -6,7 +6,7 @@ import { fileBaseName, parseProject, PROJECT_EXTENSION, serializeProject } from 
 import { SHAPE_KINDS, type TransformMode } from "@/model/types";
 import { SHAPE_LABELS } from "@/model/shapes";
 import { deleteProject, lastProjectId, listProjects, loadProject, saveProject, type ProjectMeta } from "@/model/storage";
-import { pickFile, saveFile } from "@/platform/files";
+import { pickFile, saveFile, SaveDeclined } from "@/platform/files";
 import type { ViewportApi } from "@/three/Viewport";
 import { Inspector } from "./Inspector";
 import { ObjectList } from "./ObjectList";
@@ -142,19 +142,21 @@ export function App() {
   const exportAs = async (format: "glb" | "stl" | "project") => {
     try {
       const base = fileBaseName(doc.name);
+      let how: string;
       if (format === "project") {
-        await saveFile(base + PROJECT_EXTENSION, new Blob([serializeProject(doc)], { type: "application/json" }));
+        how = await saveFile(base + PROJECT_EXTENSION, new Blob([serializeProject(doc)], { type: "application/json" }));
       } else {
         const root = api.current?.modelRoot;
         if (!root) return say("The 3D view isn’t ready, so the model can’t be exported yet.");
         if (!doc.nodes.some((n) => n.visible)) return say("There’s nothing visible to export.");
         const { exportGLB, exportSTL } = await import("@/three/export");
         const blob = format === "glb" ? await exportGLB(root) : exportSTL(root);
-        await saveFile(`${base}.${format}`, blob);
+        how = await saveFile(`${base}.${format}`, blob);
       }
       setSheet(null);
-      say(`Exported ${format === "project" ? "project file" : format.toUpperCase()}.`);
+      say(`Exported ${format === "project" ? "project file" : format.toUpperCase()}${how === "zipped" ? " (inside a .zip: unzip it to get the file)" : ""}.`);
     } catch (e) {
+      if (e instanceof SaveDeclined) return say("Export cancelled.");
       if ((e as Error)?.name === "AbortError" || /cancel/i.test(String((e as Error)?.message))) return;
       say("Export failed. Please try again.");
     }
@@ -337,15 +339,15 @@ export function App() {
         </form>
       </Sheet>
       <Sheet title="Export" open={sheet === "export"} onClose={() => setSheet(null)}>
-        {PREVIEW && <p className="muted small">This is a preview: exporting files works in the installed iPhone and Android app.</p>}
+        {PREVIEW && <p className="muted small">In this preview, GLB and STL files download inside a .zip: unzip to get the file. The installed app saves them directly.</p>}
         <div className="grid-buttons">
-          <button type="button" className="btn btn-tile" disabled={PREVIEW} onClick={() => exportAs("glb")}>
+          <button type="button" className="btn btn-tile" onClick={() => exportAs("glb")}>
             GLB<span className="small muted">3D apps, games, web, AR</span>
           </button>
-          <button type="button" className="btn btn-tile" disabled={PREVIEW} onClick={() => exportAs("stl")}>
+          <button type="button" className="btn btn-tile" onClick={() => exportAs("stl")}>
             STL<span className="small muted">3D printing</span>
           </button>
-          <button type="button" className="btn btn-tile" disabled={PREVIEW} onClick={() => exportAs("project")}>
+          <button type="button" className="btn btn-tile" onClick={() => exportAs("project")}>
             Project file<span className="small muted">Back up or move to another device</span>
           </button>
         </div>

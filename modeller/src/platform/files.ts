@@ -14,7 +14,48 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(s);
 }
 
-export async function saveFile(name: string, blob: Blob): Promise<"shared" | "downloaded"> {
+/** File types the claude.ai preview may save directly; anything else is zipped. */
+const PREVIEW_ALLOWED = /\.(json|txt|csv|zip|png|svg|pdf)$/i;
+
+interface PreviewDownloads {
+  save(r: { filename: string; data: Blob | Uint8Array }): Promise<unknown>;
+}
+type ClaudeHost = { use(name: "downloads"): Promise<PreviewDownloads | null> };
+
+/** In the claude.ai preview, saving goes through the viewer's download permission. */
+async function previewDownloads(): Promise<PreviewDownloads | null> {
+  const host = (globalThis as unknown as { claude?: ClaudeHost }).claude;
+  if (!host?.use) return null;
+  try {
+    return await host.use("downloads");
+  } catch {
+    return null;
+  }
+}
+
+export class SaveDeclined extends Error {}
+
+export async function saveFile(name: string, blob: Blob): Promise<"shared" | "downloaded" | "zipped"> {
+  const preview = await previewDownloads();
+  if (preview) {
+    let filename = name;
+    let data: Blob | Uint8Array = blob;
+    let zipped = false;
+    if (!PREVIEW_ALLOWED.test(name)) {
+      const { zipFiles } = await import("./zip");
+      data = zipFiles([{ name, data: new Uint8Array(await blob.arrayBuffer()) }]);
+      filename = `${name}.zip`;
+      zipped = true;
+    }
+    try {
+      await preview.save({ filename, data });
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      if (code === "declined") throw new SaveDeclined("declined");
+      throw e;
+    }
+    return zipped ? "zipped" : "downloaded";
+  }
   if (isNative()) {
     const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
     const { uri } = await Filesystem.writeFile({ path: name, data: await blobToBase64(blob), directory: Directory.Cache });
