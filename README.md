@@ -17,12 +17,23 @@ A reusable **3D website design and engineering system**. Give it a business brie
 4. **Gate 1:** Claude presents the strategy, sitemap, colours, fonts, homepage layout, 3D concept and mobile plan. You approve or ask for changes.
 5. Claude builds and tests everything, then shows the result at **Gate 2**. Nothing is published until you approve.
 
+Every website starts from the tested starter kit, not a blank folder. To create a project by hand:
+
+```
+npm run new-project -- my-shop --name "My Shop"
+cd projects/my-shop/site && npm install && npm run dev
+```
+
+See the live demo of the kit with `cd starter && npm install && npm run dev`.
+
 ## What's inside
 
 | Path | What it is |
 | --- | --- |
 | [prompts/universal-3d-website-master-prompt.md](prompts/universal-3d-website-master-prompt.md) | The master prompt: roles, 12 phases, rules, approval gates, quality standard |
 | [.claude/commands/build-3d-website.md](.claude/commands/build-3d-website.md) | The `/build-3d-website` command that runs it |
+| [starter/](starter/) | The starter kit every website begins from: Next.js + 3D engine + site foundations + demo ([how it works](starter/README.md)) |
+| [scripts/new-project.mjs](scripts/new-project.mjs) | `npm run new-project -- <slug>`: copies the starter into `projects/<slug>/site/` with a brief and decisions log |
 | [templates/project-brief.md](templates/project-brief.md) | Brief form to fill in for each new website |
 | [checklists/](checklists/) | Gate 1 design approval, QA checklist, Gate 2 publication approval |
 | [projects/](projects/) | One folder per website built: brief, design, decisions, `site/` code, reports |
